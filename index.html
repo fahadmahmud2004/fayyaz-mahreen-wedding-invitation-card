@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fayyaz &amp; Mahreen · A Kantha</title>
+<meta name="description" content="The wedding of S.M. Fayyaz Amin and Mahreen Fatima Islam. Dhaka, January 2027.">
+<meta name="theme-color" content="#1a120c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="locked">
+
+<canvas id="world" aria-hidden="true"></canvas>
+<canvas class="portrait" id="pGroom" aria-label="S.M. Fayyaz Amin, the groom" role="img"></canvas>
+<canvas class="portrait" id="pBride" aria-label="Mahreen Fatima Islam, the bride" role="img"></canvas>
+<canvas id="needle" aria-hidden="true"></canvas>
+<div id="light" aria-hidden="true"></div>
+
+<!-- text anchored to places on the kantha (positioned each frame) -->
+<div id="tags">
+  <p class="tag t-for" data-at="0,-62" data-r="-1,.03">Stitched for</p>
+  <p class="tag t-lead" data-top data-at="0,96" data-r="-1,.035">In our families, the stories that matter are stitched into a kantha. <br>We stitched our wedding into this one, with your name on it.</p>
+
+  <div class="tag t-who" data-top data-at="-520,1250" data-r=".235,.33"><span>The Groom</span><b>Barrister, London</b><i>Son of Shah Md. Aminul Haq<br>&amp; Prof. Dr. Sabina Hashem</i></div>
+  <p class="tag t-line" data-at="0,1745" data-r=".31,.4">From London to Dhaka<br><small>8,016 km of thread</small></p>
+  <div class="tag t-who" data-top data-at="520,1250" data-r=".545,.64"><span>The Bride</span><b>Dhaka</b><i>Daughter of Md. Ashadul Islam<br>&amp; Rokeya Sultana</i></div>
+  <p class="tag t-line" data-at="0,300" data-r=".645,.705">Two threads, tied in one knot.</p>
+
+  <div class="tag t-invite stagger" data-fit="640,540" data-at="0,2060" data-r=".705,.775">
+    <p class="bism" lang="ar">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
+    <p>With the blessings of Almighty Allah,<br>we are delighted to invite you to bless the new couple</p>
+    <div class="spacer"></div>
+    <p class="full">S.M. Fayyaz Amin <em>&amp;</em> Mahreen Fatima Islam</p>
+    <p class="small">Your blessings will add colour to the new journey.</p>
+  </div>
+
+  <p class="tag f-for" data-at="0,0" data-r="9,9">Stitched for</p>
+  <p class="tag t-cd" data-at="0,0" data-r="9,9"></p>
+</div>
+
+<!-- opening -->
+<div id="veil" aria-hidden="true"></div>
+<button id="begin" aria-label="Open the invitation with music">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+  <span>Open the invitation</span>
+</button>
+<div id="scrollHint" aria-hidden="true">
+  <span class="sh-ico"><i></i></span>
+  <span class="sh-txt">Scroll down</span>
+  <span class="sh-chev"><b></b><b></b></span>
+</div>
+
+<!-- finale controls -->
+<section id="finale" aria-label="Save or replay">
+  <div class="f-btns">
+    <button id="again" class="fb ghost"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg><span>Watch again</span></button>
+    <button id="download" class="fb gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg><span>Save invitation</span></button>
+  </div>
+  <a id="credit" href="https://fahadmahmud.com" target="_blank" rel="noopener" aria-label="Made by Fahad Mahmud" title="Made by Fahad Mahmud">i</a>
+</section>
+
+<button id="share" aria-label="Share this invitation with someone" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/></svg>
+  <span>Share</span>
+</button>
+<div id="shareDlg" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden>
+  <div class="sh-card">
+    <button class="sh-x" id="shClose" aria-label="Close">×</button>
+    <p class="sh-pre">Share the invitation</p>
+    <h4 id="shTitle">Who are you inviting?</h4>
+    <input id="shName" type="text" placeholder="Their name" maxlength="42" autocomplete="off" aria-label="Guest's name">
+    <p class="sh-prev" id="shPrev" aria-hidden="true">&nbsp;</p>
+    <p class="sh-q">Which celebrations are they invited to?</p>
+    <div class="sh-evs" id="shEvs" role="group" aria-label="Celebrations"></div>
+    <p class="sh-note">Their name is stitched first when they open the link. They will only see the celebrations you choose, and their saved card will show only those.</p>
+    <p class="sh-link" id="shLink"></p>
+    <div class="sh-btns"><button id="shCopy" class="fb gold" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg><span>Copy link</span></button><button id="shSend" class="fb ghost" disabled hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg><span>Send</span></button></div>
+  </div>
+</div>
+<div id="saveDlg" role="dialog" aria-modal="true" aria-label="Your invitation card" hidden>
+  <div class="sv-card">
+    <button class="sh-x" id="svClose" aria-label="Close">×</button>
+    <img id="svImg" alt="Your invitation card from Fayyaz and Mahreen">
+    <p class="sv-tip" id="svTip">Press and hold the picture, then tap Save to Photos.</p>
+    <div class="sh-btns"><a id="svDown" class="fb gold" download="Fayyaz-Mahreen-Invitation.png"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10.5l5 5 5-5"/><path d="M5 20h14"/></svg><span>Download</span></a><button id="svShare" class="fb ghost" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg><span>Share</span></button></div>
+  </div>
+</div>
+<button id="sound" aria-label="Mute music" hidden><span></span><span></span><span></span><span></span></button>
+<div id="loading" role="status" aria-live="polite">
+  <div class="ld-door l"></div><div class="ld-door r"></div>
+  <div class="ld-center">
+    <svg class="ld-medal" viewBox="0 0 300 300" aria-hidden="true">
+      <circle class="ld-ring2" cx="150" cy="150" r="140"/>
+      <circle class="ld-holes" cx="150" cy="150" r="118"/>
+      <defs><mask id="ldMask" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="300"><circle class="ld-reveal" cx="150" cy="150" r="118" pathLength="1"/></mask></defs>
+      <circle class="ld-stitch" cx="150" cy="150" r="118" mask="url(#ldMask)"/>
+      <circle class="ld-ring3" cx="150" cy="150" r="104"/>
+      <g class="ld-orbit"><g transform="translate(150 32) rotate(8)">
+        <path d="M-2 0 Q-1 -2 4 -2.2 L40 -1.2 Q46 -.6 50 0 Q46 .6 40 1.2 L4 2.2 Q-1 2 -2 0Z" fill="#e9edf2"/>
+        <path d="M2 0 C -10 0 -16 6 -26 4" fill="none" stroke="#e8c77d" stroke-width="1.6" stroke-linecap="round"/>
+      </g></g>
+    </svg>
+    <div class="ld-mono" aria-hidden="true"><span>F</span><i>&amp;</i><span>M</span></div>
+    <p class="ld-names">Fayyaz &amp; Mahreen</p>
+    <p class="ld-sub">Dhaka · January 2027</p>
+    <span class="sr">Preparing your invitation</span>
+  </div>
+</div>
+
+<div id="scroller" aria-hidden="true"></div>
+<audio id="music" src="assets/audio/sangeet.mp3" preload="auto" loop></audio>
+
+<script src="vendor/lenis.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
