@@ -81,10 +81,15 @@ const P = (pts, o) => { const p = new StitchPath(pts, o); (o.top ? over_paths : 
 const CLOTH = { L: -900, R: 900, T: -980, B: 8200 + OY };
 
 /* ---- intro: bismillah + the guest's name, stitched live ---- */
-const bism = new SatinText('بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', { font: 'Amiri', size: 58, color: '#9a6a17', x: 0, y: -150, rtl: true, range: [.6, 2.8], maxW: 560 });
+const bism = new SatinText('بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', { font: 'Amiri', size: 58, color: '#9a6a17', x: 0, y: -212, rtl: true, range: [.6, 2.8], maxW: 560 });
 const nameS = new SatinText(guest, { font: 'Pinyon Script', size: 104, color: '#6a0f1d', x: 0, y: 12, range: [3.1, 6.4], maxW: 640, wrap: true });
-if (nameS.lines.length > 1) bism.y = nameS.y - nameS.h / 2 - 110;
+if (nameS.lines.length > 1) bism.y = nameS.y - nameS.h / 2 - 170;
 const introSatins = [bism, nameS];
+// once the name is done, the needle runs a gold wave under it and finishes with a small heart
+const nmL = nameS.x - nameS.w / 2 + nameS.ink[0] * nameS.w, nmR = nameS.x - nameS.w / 2 + nameS.ink[1] * nameS.w, nmY = nameS.y + nameS.h / 2 - nameS.size * .2;
+const introUnder = new StitchPath(wavePts(nmL + 10, nmR - 10, nmY, 5, 70), { color: '#b8892f', width: 3, len: 9, gap: 5, range: [6.45, 7.35], needle: true });
+const introHeart = new SatinShape((c, w, h) => { c.beginPath(); c.moveTo(w / 2, h * .95); c.bezierCurveTo(-w * .1, h * .5, w * .15, -h * .05, w / 2, h * .28); c.bezierCurveTo(w * .85, -h * .05, w * 1.1, h * .5, w / 2, h * .95); c.fill(); },
+  { w: 34, h: 30, color: '#b3192a', x: 0, y: nmY + 2, range: [7.25, 7.6] });
 
 /* ---- portraits & their windows ---- */
 function figure(key, cx, meta, threadCol, range) {
@@ -289,7 +294,7 @@ function begin() {
   if (started) return; started = true; audio();
   if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {});
   music.volume = 0; music.play().then(() => fadeVol(.7, 3500)).catch(() => {});
-  if (introStart < 0 || (performance.now() / 1000 - introStart) < 6.5) introStart = performance.now() / 1000 - 6.5; // finish the name now
+  if (introStart < 0 || (performance.now() / 1000 - introStart) < 7.6) introStart = performance.now() / 1000 - 7.6; // finish the name now
   $('#begin').classList.remove('on');
   $('#sound').hidden = false; $('#share').hidden = false;
   scrollTo(0, 0); document.body.classList.remove('locked');
@@ -326,8 +331,8 @@ forTag.dataset.at = `0,${finalName.y - finalName.h / 2 - 12}`; forTag.dataset.r 
 cdTag.dataset.at = `0,${7472 + OY}`; cdTag.dataset.r = `${fz(.975)},${TOTAL + 1}`;
 cdTag.innerHTML = `until the celebrations begin<br><small>${first.title} · ${first.day}, ${+first.dd} January 2027</small>`;
 const leadTag = $('.t-lead'), forIntro = $('.t-for');
-leadTag.dataset.at = `0,${nameS.y + nameS.h / 2 - nameS.size * .12}`; // the line grows downward from just under the name
-if (nameS.lines.length > 1) forIntro.dataset.at = `0,${nameS.y - nameS.h / 2 - 22}`;
+leadTag.dataset.at = `0,${nmY + 34}`; // the line grows downward from just under the name
+if (nameS.lines.length > 1) forIntro.dataset.at = `0,${nameS.y - nameS.h / 2 - 48}`;
 document.querySelectorAll('[data-ics]').forEach(b => b.addEventListener('click', () => {
   const ev = EV.find(e => e.key === b.dataset.ics), [t, st, en, loc] = ev.ics;
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Fayyaz & Mahreen//Kantha//EN', 'BEGIN:VEVENT', `UID:${ev.key}-2027@fayyazwedsmahreen`, 'DTSTAMP:20261201T000000Z',
@@ -410,6 +415,7 @@ function drawWorld(ctx, cam, W, H, dpr, time) {
   for (const s of shapes) s.draw(ctx, view);
   drawCountdown(ctx, view);
   for (const s of satins) s.draw(ctx, view);
+  introUnder.draw(ctx, view, z * dpr); introHeart.draw(ctx, view);
   for (const s of introSatins) s.draw(ctx, view);
   return view;
 }
@@ -422,7 +428,7 @@ const toScreen = (cam, x, y) => [VW / 2 + (x - cam.x) * cam.z, VH / 2 + (y - cam
 const tags = [...document.querySelectorAll('.tag')].map(el => {
   const [x, y] = el.dataset.at.split(',').map(Number), [a, b] = el.dataset.r.split(',').map(Number);
   const kids = el.classList.contains('stagger') ? [...el.children] : null;
-  const g = { el, x, y, a, b, kids, act: el.hasAttribute('data-act'), fit: el.dataset.fit ? el.dataset.fit.split(',').map(Number) : null, top: el.hasAttribute('data-top'), intro: el.classList.contains('t-for') ? 2.9 : el.classList.contains('t-lead') ? 6.2 : null, o: -1 };
+  const g = { el, x, y, a, b, kids, act: el.hasAttribute('data-act'), fit: el.dataset.fit ? el.dataset.fit.split(',').map(Number) : null, top: el.hasAttribute('data-top'), intro: el.classList.contains('t-for') ? 2.9 : el.classList.contains('t-lead') ? 7.3 : null, o: -1 };
   el.addEventListener('refit', () => { g.wh = null; });
   return g;
 });
@@ -688,6 +694,7 @@ function frame(now) {
   const t = progS; t_ = t;
 
   for (const s of introSatins) s.setProgress(it);
+  introUnder.setProgress(it); introHeart.setProgress(it);
   for (const p of paths) p.setProgress(t);
   for (const p of over_paths) p.setProgress(t);
   for (const s of shapes) s.setProgress(t);
@@ -735,7 +742,7 @@ function frame(now) {
   const work = [];
   const cdSat = t > fz(.968) ? CD.cells.map(c => c.satin).filter(Boolean).reverse() : [];
   for (const s of [...cdSat, ...introSatins, ...satins]) if (s.f > 0 && s.f < 1) work.push({ h: s.front(time), anchor: null, col: s.color });
-  for (const p of [...paths, ...over_paths]) if (p.needle && p.f > 0 && p.f < 1) work.push({ h: p.head(), anchor: p.tail(), col: p.color });
+  for (const p of [...paths, ...over_paths, introUnder]) if (p.needle && p.f > 0 && p.f < 1) work.push({ h: p.head(), anchor: p.tail(), col: p.color });
   let n = 0;
   for (const p of [...paths, ...over_paths]) if (p.needle) n += Math.floor(p.f * p.st.length);
   if (n !== stitchCount) { if (started && Math.abs(n - stitchCount) < 6) tick(); stitchCount = n; }
@@ -772,7 +779,7 @@ function frame(now) {
   // first time a patch is fully laid down, show what it can do
   for (const p of patches) if (!p.fired && p.f >= 1 && Math.abs(t - (p.range[0] + .03)) < .03) { p.fired = true; setTimeout(() => demo(p), 1400); }
   document.documentElement.style.setProperty('--lx', (40 + ptr.sx * 30) + '%'); document.documentElement.style.setProperty('--ly', (30 + ptr.sy * 30) + '%');
-  if (introStart >= 0 && !started && it > 6.6) $('#begin').classList.add('on');
+  if (introStart >= 0 && !started && it > 7.5) $('#begin').classList.add('on');
 }
 
 $('#again').addEventListener('click', () => { lenis ? lenis.scrollTo(0, { duration: 6 }) : scrollTo({ top: 0, behavior: 'smooth' }); });

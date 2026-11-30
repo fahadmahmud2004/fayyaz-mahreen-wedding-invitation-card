@@ -23,7 +23,11 @@ button{background:none;border:0;cursor:pointer}
 /* anchored text */
 #tags{position:fixed;inset:0;z-index:5;pointer-events:none}
 .tag{position:absolute;left:0;top:0;transform-origin:50% 50%;opacity:0;visibility:hidden;text-align:center;will-change:transform,opacity}
-.t-for{font-size:clamp(13px,1.3vw,16px);letter-spacing:.46em;text-transform:uppercase;color:#7a5a3c;white-space:nowrap}
+.t-for{display:flex;flex-direction:column;align-items:center;gap:4px;white-space:nowrap}
+.t-for .tf-a{display:flex;align-items:center;gap:12px;font-size:clamp(11px,1.1vw,13px);font-weight:600;letter-spacing:.42em;text-transform:uppercase;color:#a07a32}
+.t-for .tf-a::before,.t-for .tf-a::after{content:"";width:clamp(26px,5vw,54px);height:1px;background:linear-gradient(90deg,transparent,#b8892f)}
+.t-for .tf-a::after{background:linear-gradient(90deg,#b8892f,transparent)}
+.t-for .tf-b{font-style:italic;font-size:clamp(19px,2vw,25px);color:#6a2a24}
 .t-lead{font-style:italic;font-size:clamp(15px,1.7vw,21px);line-height:1.45;color:#4a362a;width:min(88vw,600px);text-wrap:balance}
 @media (max-width:520px){.t-lead br{display:none}}
 .t-who{display:flex;flex-direction:column;align-items:center;gap:4px;white-space:nowrap}
