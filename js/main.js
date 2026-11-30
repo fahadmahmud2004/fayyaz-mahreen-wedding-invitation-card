@@ -292,14 +292,15 @@ addEventListener('deviceorientation', e => { if (e.gamma == null) return; ptr.x 
 
 /* ---------- music: a soft Lambada before the invitation opens, the main song after ---------- */
 const intro = $('#intro'); let introGain = null, introOn = false, musicOn = true;
-const INTRO_VOL = .2;
+const INTRO_SOFT = .1, INTRO_VOL = .45;
 function startIntroMusic(viaGesture) {
   if (started || introOn || !musicOn) return;
   introOn = true;
   const a = viaGesture ? audio() : null;
   if (a && !introGain) { try { const src = a.createMediaElementSource(intro); introGain = a.createGain(); introGain.gain.value = 0; src.connect(introGain).connect(a.destination); } catch (e) {} }
-  if (introGain && a) { const t = a.currentTime; introGain.gain.cancelScheduledValues(t); introGain.gain.setValueAtTime(0, t); introGain.gain.linearRampToValueAtTime(INTRO_VOL, t + 2.5); intro.volume = 1; }
-  else intro.volume = INTRO_VOL; // phones ignore this, which is why a gesture routes it through a gain node instead
+  // starts barely there, then swells once Bismillah has been stitched (about 3.3 s after the doors open)
+  if (introGain && a) { const t = a.currentTime, g = introGain.gain; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.linearRampToValueAtTime(INTRO_SOFT, t + 1.8); g.setValueAtTime(INTRO_SOFT, t + 3.3); g.linearRampToValueAtTime(INTRO_VOL, t + 7); intro.volume = 1; }
+  else { intro.volume = INTRO_SOFT; const t0 = performance.now(); const st = () => { const k = clamp((performance.now() - t0 - 3300) / 3700); if (!introOn) return; intro.volume = INTRO_SOFT + (INTRO_VOL - INTRO_SOFT) * k; if (k < 1) requestAnimationFrame(st); }; st(); }
   intro.play().then(() => $('#sound').classList.remove('invite')).catch(() => { introOn = false; });
 }
 function stopIntroMusic() {
@@ -811,25 +812,33 @@ function frame(now) {
 
 $('#again').addEventListener('click', () => { lenis ? lenis.scrollTo(0, { duration: 6 }) : scrollTo({ top: 0, behavior: 'smooth' }); });
 
-/* ---------------- go ---------------- */
-// let the needle finish its line, then lift the curtain
-await new Promise(r => setTimeout(r, Math.max(0, 2300 - (performance.now() - ldStart))));
-ld.style.setProperty('--p', '1');
-await new Promise(r => setTimeout(r, 850));
-ld.classList.add('done'); ld.setAttribute('aria-hidden', 'true');
-setTimeout(() => ld.remove(), 1700);
-setTimeout(() => {
-  if (introStart < 0) introStart = performance.now() / 1000;
-  const sb = $('#sound'); sb.hidden = false; sb.classList.add('invite'); startIntroMusic(false);
-  const v = $('#veil'); v.style.transition = 'opacity 2.2s ease'; v.style.opacity = 0;
-  setTimeout(() => v.remove(), 2400);
-}, 500);
 // nothing scrolls until the invitation is opened with the button
 const holdStill = e => { if (!started && !e.target.closest?.('#shareDlg,#saveDlg')) e.preventDefault(); };
 addEventListener('wheel', holdStill, { passive: false });
 addEventListener('touchmove', holdStill, { passive: false });
 addEventListener('keydown', e => { if (!started && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', ' ', 'End', 'Home'].includes(e.key) && e.target === document.body) e.preventDefault(); });
 scrollTo(0, 0);
+
 requestAnimationFrame(t => { last = t; frame(t); });
+/* ---------------- go ---------------- */
+// let the needle finish its line, then wait for a tap: that touch is what lets the music play
+await new Promise(r => setTimeout(r, Math.max(0, 2300 - (performance.now() - ldStart))));
+ld.style.setProperty('--p', '1');
+await new Promise(r => setTimeout(r, 850));
+ld.classList.add('ready'); $('#ldTap').focus({ preventScroll: true });
+await new Promise(res => {
+  const go = e => { if (e.type === 'keydown' && !['Enter', ' '].includes(e.key)) return; e.preventDefault?.(); ld.removeEventListener('pointerdown', go); ld.removeEventListener('keydown', go); res(); };
+  ld.addEventListener('pointerdown', go); ld.addEventListener('keydown', go);
+});
+startIntroMusic(true);
+ld.classList.add('done'); ld.setAttribute('aria-hidden', 'true');
+setTimeout(() => ld.remove(), 1700);
+setTimeout(() => {
+  if (introStart < 0) introStart = performance.now() / 1000;
+  $('#sound').hidden = false;
+  const v = $('#veil'); v.style.transition = 'opacity 2.2s ease'; v.style.opacity = 0;
+  setTimeout(() => v.remove(), 2400);
+}, 500);
+
 function lenisRaf(t) { if (lenis) lenis.raf(t); requestAnimationFrame(lenisRaf); }
 requestAnimationFrame(lenisRaf);

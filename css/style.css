@@ -271,3 +271,14 @@ button{background:none;border:0;cursor:pointer}
 #sound.invite span{animation:none;transform:scaleY(.35)}
 
 .card .when span:last-child,.card .time,.card .cd,.t-cd small{font-variant-numeric:lining-nums}
+
+/* after loading: a tap opens the doors and starts the music */
+.ld-tap{margin-top:26px;position:relative;padding:12px 30px;border-radius:999px;color:#2a0810;font-size:13px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;
+  background:linear-gradient(#f6dc8f,#d8b25d);box-shadow:0 10px 26px -8px rgba(0,0,0,.6);opacity:0;transform:translateY(8px) scale(.94);pointer-events:none;
+  transition:opacity .8s ease,transform .8s cubic-bezier(.2,1.3,.4,1)}
+.ld-tap::before{content:"";position:absolute;inset:4px;border-radius:999px;border:1.3px dashed rgba(106,15,29,.5)}
+.ld-tap::after{content:"";position:absolute;inset:-6px;border-radius:999px;border:1.5px solid rgba(246,220,143,.6);animation:tapRing 1.8s ease-out infinite;opacity:0}
+@keyframes tapRing{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+#loading.ready{cursor:pointer}
+#loading.ready .ld-tap{opacity:1;transform:none;pointer-events:auto}
+#loading.done .ld-tap{opacity:0}
