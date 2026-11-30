@@ -52,7 +52,7 @@ const [figs, gImg, gMap, bImg, bMap] = await Promise.all([
   step(fetch('assets/data/figures.json').then(r => r.json())),
   step(loadImg('assets/img/groom.webp')), step(loadImg('assets/img/groom_map.png')),
   step(loadImg('assets/img/bride.webp')), step(loadImg('assets/img/bride_map.png')),
-  step(document.fonts.load('100px "Pinyon Script"')), step(document.fonts.load('60px "Amiri"')), step(document.fonts.load('italic 20px "Cormorant Garamond"'))
+  step(document.fonts.load('100px "Pinyon Script"')), step(document.fonts.load('60px "Amiri"')), step(document.fonts.load('italic 20px "Cormorant Garamond"')), document.fonts.load('700 80px "Cinzel"')
 ]);
 await document.fonts.ready;
 
@@ -81,9 +81,9 @@ const P = (pts, o) => { const p = new StitchPath(pts, o); (o.top ? over_paths : 
 const CLOTH = { L: -900, R: 900, T: -980, B: 8200 + OY };
 
 /* ---- intro: bismillah + the guest's name, stitched live ---- */
-const bism = new SatinText('بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', { font: 'Amiri', size: 58, color: '#9a6a17', x: 0, y: -212, rtl: true, range: [.6, 2.8], maxW: 560 });
+const bism = new SatinText('بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', { font: 'Amiri', size: 58, color: '#9a6a17', x: 0, y: -305, rtl: true, range: [.6, 2.8], maxW: 560 });
 const nameS = new SatinText(guest, { font: 'Pinyon Script', size: 104, color: '#6a0f1d', x: 0, y: 12, range: [3.1, 6.4], maxW: 640, wrap: true });
-if (nameS.lines.length > 1) bism.y = nameS.y - nameS.h / 2 - 170;
+if (nameS.lines.length > 1) bism.y = nameS.y - nameS.h / 2 - 260;
 const introSatins = [bism, nameS];
 // once the name is done, the needle runs a gold wave under it and finishes with a small heart
 const nmL = nameS.x - nameS.w / 2 + nameS.ink[0] * nameS.w, nmR = nameS.x - nameS.w / 2 + nameS.ink[1] * nameS.w, nmY = nameS.y + nameS.h / 2 - nameS.size * .2;
@@ -253,7 +253,7 @@ CD.cells.forEach((c, i) => P(roundRectPts(c.x, CD.y, 184, 176, 22), { color: COL
    CAMERA: one continuous move. Each key: [t, x, y, w, h]
    ========================================================= */
 const KEYS = [
-  [0, 0, 10, 760, 760], [.025, 0, 60, 800, 820],
+  [0, 0, -50, 760, 860], [.025, 0, 40, 800, 860],
   [.075, -520, 760, 640, 860], [.15, -520, 790, 560, 760], [.2, -520, 820, 560, 760], [.24, -520, 900, 640, 980],
   [.3, -330, 1330, 860, 900], [.35, 330, 1440, 860, 900],
   [.39, 520, 760, 640, 860], [.46, 520, 790, 560, 760], [.51, 520, 820, 560, 760], [.55, 520, 900, 640, 980],
@@ -290,10 +290,32 @@ const ptr = { x: 0, y: 0, sx: 0, sy: 0 };
 addEventListener('pointermove', e => { ptr.x = e.clientX / VW - .5; ptr.y = e.clientY / VH - .5; }, { passive: true });
 addEventListener('deviceorientation', e => { if (e.gamma == null) return; ptr.x = clamp(e.gamma / 40, -.5, .5); ptr.y = clamp((e.beta - 50) / 40, -.5, .5); });
 
+/* ---------- music: a soft Lambada before the invitation opens, the main song after ---------- */
+const intro = $('#intro'); let introGain = null, introOn = false, musicOn = true;
+const INTRO_VOL = .2;
+function startIntroMusic(viaGesture) {
+  if (started || introOn || !musicOn) return;
+  introOn = true;
+  const a = viaGesture ? audio() : null;
+  if (a && !introGain) { try { const src = a.createMediaElementSource(intro); introGain = a.createGain(); introGain.gain.value = 0; src.connect(introGain).connect(a.destination); } catch (e) {} }
+  if (introGain && a) { const t = a.currentTime; introGain.gain.cancelScheduledValues(t); introGain.gain.setValueAtTime(0, t); introGain.gain.linearRampToValueAtTime(INTRO_VOL, t + 2.5); intro.volume = 1; }
+  else intro.volume = INTRO_VOL; // phones ignore this, which is why a gesture routes it through a gain node instead
+  intro.play().then(() => $('#sound').classList.remove('invite')).catch(() => { introOn = false; });
+}
+function stopIntroMusic() {
+  if (!introOn) return; introOn = false;
+  if (introGain && actx) { const t = actx.currentTime; introGain.gain.cancelScheduledValues(t); introGain.gain.setValueAtTime(introGain.gain.value, t); introGain.gain.linearRampToValueAtTime(0, t + 1.4); }
+  else { const v0 = intro.volume, t0 = performance.now(); const st = () => { const k = clamp((performance.now() - t0) / 1400); intro.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(st); }; st(); }
+  setTimeout(() => intro.pause(), 1500);
+}
+// the first touch, click or key anywhere starts it (browsers do not allow sound before that)
+['pointerdown', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, e => { if (!started && !e.target.closest?.('#begin,#sound')) startIntroMusic(true); }, { passive: true }));
+
 function begin() {
   if (started) return; started = true; audio();
   if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {});
-  music.volume = 0; music.play().then(() => fadeVol(.7, 3500)).catch(() => {});
+  stopIntroMusic();
+  if (musicOn) { music.volume = 0; music.play().then(() => fadeVol(.7, 3500)).catch(() => {}); }
   if (introStart < 0 || (performance.now() / 1000 - introStart) < 7.6) introStart = performance.now() / 1000 - 7.6; // finish the name now
   $('#begin').classList.remove('on');
   $('#sound').hidden = false; $('#share').hidden = false;
@@ -303,12 +325,17 @@ function begin() {
 }
 function fadeVol(to, ms) { const from = music.volume, t0 = performance.now(); const st = () => { const k = clamp((performance.now() - t0) / ms); music.volume = from + (to - from) * k; if (k < 1) requestAnimationFrame(st); }; st(); }
 $('#begin').addEventListener('click', begin);
-let musicOn = true;
 $('#sound').addEventListener('click', () => {
-  musicOn = !musicOn; $('#sound').classList.toggle('muted', !musicOn); $('#sound').setAttribute('aria-label', musicOn ? 'Mute music' : 'Play music');
+  if (!started && !introOn && musicOn) { startIntroMusic(true); return; } // first press before opening: turn the intro music on
+  musicOn = !musicOn; $('#sound').classList.toggle('muted', !musicOn); $('#sound').classList.remove('invite'); $('#sound').setAttribute('aria-label', musicOn ? 'Mute music' : 'Play music');
+  if (!started) { musicOn ? startIntroMusic(true) : stopIntroMusic(); return; }
   if (musicOn) { music.play(); fadeVol(.7, 800); } else { fadeVol(0, 500); setTimeout(() => !musicOn && music.pause(), 520); }
 });
-document.addEventListener('visibilitychange', () => { if (!started || !musicOn) return; document.hidden ? music.pause() : music.play().catch(() => {}); });
+document.addEventListener('visibilitychange', () => {
+  if (!musicOn) return;
+  if (!started) { if (introOn) document.hidden ? intro.pause() : intro.play().catch(() => {}); return; }
+  document.hidden ? music.pause() : music.play().catch(() => {});
+});
 
 /* ---------------- calendar, countdown, keepsake ---------------- */
 // event cards and their stitched buttons are written from the data, only for this guest's events
@@ -332,7 +359,7 @@ cdTag.dataset.at = `0,${7472 + OY}`; cdTag.dataset.r = `${fz(.975)},${TOTAL + 1}
 cdTag.innerHTML = `until the celebrations begin<br><small>${first.title} · ${first.day}, ${+first.dd} January 2027</small>`;
 const leadTag = $('.t-lead'), forIntro = $('.t-for');
 leadTag.dataset.at = `0,${nmY + 34}`; // the line grows downward from just under the name
-if (nameS.lines.length > 1) forIntro.dataset.at = `0,${nameS.y - nameS.h / 2 - 48}`;
+if (nameS.lines.length > 1) forIntro.dataset.at = `0,${nameS.y - nameS.h / 2 - 90}`;
 document.querySelectorAll('[data-ics]').forEach(b => b.addEventListener('click', () => {
   const ev = EV.find(e => e.key === b.dataset.ics), [t, st, en, loc] = ev.ics;
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Fayyaz & Mahreen//Kantha//EN', 'BEGIN:VEVENT', `UID:${ev.key}-2027@fayyazwedsmahreen`, 'DTSTAMP:20261201T000000Z',
@@ -549,7 +576,7 @@ function updateCountdown(time, t) {
     if (c.val === v[i]) return;
     c.val = v[i];
     if (c.satin) { c.prev = c.satin; c.prevT = time; }
-    c.satin = new SatinText(v[i], { font: 'Cormorant Garamond', weight: '700', size: 92, color: i === 3 ? '#a3242c' : '#1f2d55', x: c.x, y: CD.y - 12, range: [time + (c.prev ? .12 : .5 + i * .3), time + (c.prev ? .78 : 1.4 + i * .3)], maxW: 160, angle: -1.2 });
+    c.satin = new SatinText(v[i], { font: 'Cinzel', weight: '700', size: 80, color: i === 3 ? '#a3242c' : '#1f2d55', x: c.x, y: CD.y - 12, range: [time + (c.prev ? .12 : .5 + i * .3), time + (c.prev ? .78 : 1.4 + i * .3)], maxW: 160, angle: -1.2 });
   });
 }
 function drawCountdown(ctx, view) {
@@ -607,11 +634,11 @@ async function makeCard() {
     x.save(); x.shadowColor = 'rgba(40,20,5,.35)'; x.shadowBlur = 16; x.shadowOffsetY = 6; x.fillStyle = bg; x.beginPath(); x.roundRect(L, y, R - L, rh, 22); x.fill(); x.restore();
     x.save(); x.beginPath(); x.roundRect(L, y, R - L, rh, 22); x.clip(); x.globalCompositeOperation = 'multiply'; x.fillStyle = wp; x.fillRect(L, y, R - L, rh); x.restore();
     full(new StitchPath(roundRectPts(W / 2, y + rh / 2, R - L - 22, rh - 22, 16), { color: tc, width: 2.4, len: 9, gap: 5 }));
-    x.textAlign = 'center'; x.fillStyle = tc; x.font = `700 ${78 * k}px "Cormorant Garamond"`; x.fillText(day, L + 105, y + rh * .6);
-    x.fillStyle = fc; x.font = `600 ${17 * Math.max(k, .8)}px "Cormorant Garamond"`; x.fillText(mon, L + 105, y + rh * .8);
+    x.textAlign = 'center'; x.fillStyle = tc; x.font = `700 ${66 * k}px "Cinzel"`; x.fillText(day, L + 105, y + rh * .6);
+    x.fillStyle = fc; x.font = `600 ${14 * Math.max(k, .8)}px "Cinzel"`; x.fillText(mon, L + 105, y + rh * .8);
     x.fillStyle = tc; x.globalAlpha = .5; x.fillRect(L + 200, y + rh * .16, 1.5, rh * .68); x.globalAlpha = 1;
     x.textAlign = 'left'; x.fillStyle = tc; x.font = `${64 * k}px "Pinyon Script"`; x.fillText(name, L + 236, y + rh * .45);
-    x.fillStyle = fc; x.font = `600 ${22 * Math.max(k, .82)}px "Cormorant Garamond"`; x.fillText(time.toUpperCase(), L + 240, y + rh * .66);
+    x.fillStyle = fc; x.font = `600 ${18 * Math.max(k, .82)}px "Cinzel"`; x.fillText(time.toUpperCase(), L + 240, y + rh * .66);
     x.font = `italic ${25 * Math.max(k, .82)}px "Cormorant Garamond"`; x.fillText(venue, L + 240, y + rh * .85);
   });
   x.textAlign = 'center'; x.fillStyle = '#7a5a3c'; x.font = 'italic 24px "Cormorant Garamond"';
@@ -793,6 +820,7 @@ ld.classList.add('done'); ld.setAttribute('aria-hidden', 'true');
 setTimeout(() => ld.remove(), 1700);
 setTimeout(() => {
   if (introStart < 0) introStart = performance.now() / 1000;
+  const sb = $('#sound'); sb.hidden = false; sb.classList.add('invite'); startIntroMusic(false);
   const v = $('#veil'); v.style.transition = 'opacity 2.2s ease'; v.style.opacity = 0;
   setTimeout(() => v.remove(), 2400);
 }, 500);
